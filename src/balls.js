@@ -5,10 +5,10 @@ const COL = ['#19e3c2', '#ff2f8b', '#7a5cff', '#ffffff', '#ff8a3d', '#2fa8ff'];
 const SHAPES = [{ arms: 2, len: 292, w: 17, speed: 2.3 }, { arms: 3, len: 288, w: 15, speed: -1.9 }, { arms: 4, len: 262, w: 14, speed: 1.8 }];
 const BURST = 1.7; // сколько длится разлёт
 
-export function simulate(duration, fps = 30, cycles = 3, maxN = 900) {
+export function simulate(duration, fps = 60, cycles = 3, maxN = 900) {
   let seed = 7; const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   const total = Math.round(duration * fps), clen = duration / cycles, frames = [], events = [];
-  const SUB = 8, dt = 1 / fps / SUB, G = 620;
+  const SUB = Math.max(2, Math.round(240 / fps)), dt = 1 / fps / SUB, G = 620;
   let B, cyc = -1, broke = false, spawn = 0;
   for (let f = 0; f < total; f++) {
     const t = f / fps, c = Math.min(cycles - 1, Math.floor(t / clen)), ct = t - c * clen, sh = SHAPES[c % 3];

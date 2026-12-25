@@ -84,7 +84,7 @@ export function makeWorld(scene, renderer) {
   // снегопад: положение чистая функция времени
   const N = 700, pos = new Float32Array(N * 3), pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   const flake = canvasTex(32, 32, (g) => { const r = g.createRadialGradient(16, 16, 0, 16, 16, 15); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.5, 'rgba(255,255,255,.8)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 32, 32); });
-  W.snow = new THREE.Points(pg, new THREE.PointsMaterial({ map: flake, size: 0.085, transparent: true, depthWrite: false, color: '#ffffff' })); W.snow.frustumCulled = false; scene.add(W.snow);
+  W.snow = new THREE.Points(pg, new THREE.PointsMaterial({ map: flake, size: 0.115, transparent: true, depthWrite: false, color: '#ffffff' })); W.snow.frustumCulled = false; scene.add(W.snow);
   W.updateSnow = (t, cx, cz, wind = 0.5, vx = 0) => {
     const mod = (a, b) => ((a % b) + b) % b;
     for (let i = 0; i < N; i++) { const v = 0.9 + rnd(i) * 0.9; pos[i * 3] = cx - 11 + mod(rnd(i + 1) * 22 + t * wind * (1 + rnd(i + 8)) + Math.sin(t + i) * 0.3 - cx - vx, 22); pos[i * 3 + 1] = mod(rnd(i + 2) * 9 - t * v, 9); pos[i * 3 + 2] = cz - 10 + rnd(i + 3) * 16; }

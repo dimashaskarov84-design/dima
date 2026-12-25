@@ -1,5 +1,6 @@
 // Персонажи: большеголовые человечки с простым ригом. Лицом смотрят в +Z.
-import { THREE, mat, box, cyl, sph, cap, tor, grp, canvasTex, clamp, lerp, PAL } from './kit.js';
+import { THREE, mat, box, cyl, sph, cap, tor, grp, canvasTex, PAL } from './kit.js';
+import { bakeInPlace } from './motion.js';
 
 function ribbedHat(color, rimColor) {
   const g = new THREE.SphereGeometry(0.325, 64, 20, 0, Math.PI * 2, 0, Math.PI * 0.52), p = g.attributes.position;
@@ -57,7 +58,7 @@ export function makeChar(o = {}) {
   const blush = mat('#ee7f6d', { roughness: 0.8, transparent: true, opacity: 0.55, depthWrite: false });
   [1, -1].forEach((s) => { const b = sph(0.05, blush, 0.17 * s, -0.07, 0.232, 1, 0.65, 0.3); b.rotation.y = 0.6 * s; b.castShadow = false; head.add(b); });
   const eyeM = new THREE.MeshStandardMaterial({ color: '#120d10', roughness: 0.2, emissive: '#ffffff', emissiveIntensity: 0 });
-  const eyes = [1, -1].map((s) => { const e = grp(sph(0.036, eyeM, 0, 0, 0, 1, 1.55, 0.6), sph(0.011, mat('#fff', { emissive: '#fff', emissiveIntensity: 0.6 }), 0.012, 0.025, 0.02)); e.position.set(0.105 * s, 0.03, 0.276); e.rotation.y = 0.33 * s; head.add(e); return e; });
+  const eyes = [1, -1].map((s) => { const e = grp(sph(0.036, eyeM, 0, 0, 0, 1, 1.55, 0.6), sph(0.011, mat('#fff', { emissive: '#fff', emissiveIntensity: 0.6 }), 0.012, 0.025, 0.02)); e.position.set(0.105 * s, 0.03, 0.276); e.rotation.y = 0.33 * s; e.userData.x = e.position.x; head.add(e); return e; });
   const brows = [1, -1].map((s) => { const b = cap(0.015, 0.075, mat(c.hair), 0.108 * s, 0.128, 0.268); b.rotation.set(0, 0.35 * s, Math.PI / 2); head.add(b); return b; });
   const mouth = sph(0.034, mat('#4a1212', { roughness: 0.5 }), 0, -0.125, 0.262, 1, 0.6, 0.5); head.add(mouth);
   const smile = tor(0.05, 0.011, black, 0, -0.1, 0.275, Math.PI); smile.rotation.z = Math.PI; head.add(smile);
@@ -76,33 +77,9 @@ export function makeChar(o = {}) {
   if (c.hat === 'cap') { head.add(sph(0.312, hairM, 0, 0.0, -0.035, 1.0, 0.95, 0.95), sph(0.315, mat(c.hatC), 0, 0.15, -0.03, 1.02, 0.7, 1.0), box(0.36, 0.035, 0.2, mat(c.hatD), 0, 0.185, 0.3, 0.015)); }
   if (c.hat === 'ears') { head.add(sph(0.32, mat(c.hatC, { roughness: 1 }), 0, 0.05, -0.05, 1.05, 1, 1)); [1, -1].forEach((s) => head.add(sph(0.1, mat(c.hatD, { roughness: 1 }), 0.21 * s, 0.33, -0.02, 1, 1, 0.6))); }
 
+  bakeInPlace(torso, new Set()); bakeInPlace(head, new Set([...eyes, ...brows, mouth, smile, pom]));
+  [armL, armR].forEach((a) => { bakeInPlace(a.el, new Set([a.grip])); bakeInPlace(a.sh, new Set([a.el])); }); [legL, legR].forEach((l) => { bakeInPlace(l.kn, new Set()); bakeInPlace(l.hip, new Set([l.kn])); });
   body.position.y = 0.42; g.scale.setScalar(c.scale);
   return { g, body, torso, head, armL, armR, legL, legR, eyes, eyeM, brows, mouth, smile, pom, c };
 }
 
-// Универсальная поза. Все параметры необязательны.
-export function pose(r, t, p = {}) {
-  const { x = 0, y = 0, z = 0, ry = 0, walk = 0, sit = 0, shiver = 0, talk = 0, armL = [0, 0.12, 0.25], armR = [0, 0.12, 0.25], yaw = 0, pitch = 0, roll = 0, brow = 0, happy = 1, bob = 0, squash = 0, dance = 0, dark = 0, seed = 0, lean = 0 } = p;
-  const s1 = Math.sin(t * 60 + seed) * shiver * 0.012, br = Math.sin(t * 2.4 + seed) * 0.01;
-  r.g.position.set(x + s1, y, z); r.g.rotation.set(0, ry, 0);
-  const wp = t * 11 + seed, sw = Math.sin(wp) * walk;
-  const hipY = lerp(0.42, 0.1, sit);
-  r.body.position.set(0, hipY + Math.abs(Math.cos(wp)) * 0.05 * walk + bob + Math.abs(Math.sin(t * 7 + seed)) * 0.06 * dance, 0);
-  r.body.rotation.set(lean + 0.08 * walk, 0, Math.sin(t * 7 + seed) * 0.07 * dance + roll * 0.3);
-  r.body.scale.set(1 + squash * 0.35, 1 - squash * 0.3, 1 + squash * 0.35);
-  r.torso.scale.y = 1 + br;
-  const L = (leg, k) => { leg.hip.rotation.x = lerp(-k * 0.75, -Math.PI / 2 + 0.12, sit); leg.kn.rotation.x = lerp(Math.max(0, -k) * 0.9, Math.PI / 2 - 0.15 + Math.sin(t * 4 + seed + leg.hip.position.x * 9) * 0.12, sit); };
-  L(r.legL, sw); L(r.legR, -sw);
-  const A = (a, v, s, k) => { a.sh.rotation.set(v[0] + k * 0.8 + s1 * 6, 0, v[1] * s); a.el.rotation.set(-v[2], 0, 0); };
-  A(r.armL, armL, 1, sw); A(r.armR, armR, -1, -sw);
-  r.head.rotation.set(pitch + s1 * 3, yaw, roll + Math.sin(t * 1.7 + seed) * 0.025);
-  const bl = (t * 0.9 + seed * 0.37) % 2.6 < 0.11 ? 0.12 : 1;
-  r.eyes.forEach((e) => { e.scale.set(1 + dark * 0.35, bl * (1 + dark * 0.25), 1); });
-  r.eyeM.emissiveIntensity = dark * 1.6;
-  r.brows.forEach((b, i) => { const s = i ? -1 : 1; b.rotation.z = Math.PI / 2 + brow * 0.45 * s; b.position.y = 0.128 + (happy > 0.5 ? 0.012 : 0) - brow * 0.012; });
-  const o = talk ? 0.35 + 0.65 * Math.abs(Math.sin(t * 13 + seed) * Math.sin(t * 7.3)) : 0;
-  const open = Math.max(o, shiver * 0.5, happy < 0.5 ? 0.5 : 0);
-  r.mouth.visible = open > 0.05; r.mouth.scale.set(1 + (shiver ? 0.5 : 0), 0.35 + open * 1.1, 0.5);
-  r.smile.visible = !r.mouth.visible;
-  if (r.pom) r.pom.position.x = Math.sin(t * 9 + seed) * 0.012 * (1 + walk * 2 + dance * 2);
-}

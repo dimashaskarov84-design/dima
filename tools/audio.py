@@ -67,8 +67,15 @@ def fx(k, d=None):
         return o
     if k == "yay": return seq([72, 76, 79, 84], 0.07, 0.4, 7) * 0.4
     if k == "burst": return np.concatenate([flt(noise(0.9), 1400, "high") * env(0.9, 0.001, 7) * 0.7]) + sum(np.sin(2 * np.pi * f * t_(0.9)) * env(0.9, 0.001, 9) for f in (2700, 3900, 5300)) * 0.12
+    if k == "build":  # детали встают на место: стук всё выше
+        o = np.zeros(int(d * SR) + 8000); n = max(3, int(d / 0.062))
+        for i in range(n):
+            x = sweep(260 + 420 * i / n, 150 + 260 * i / n, 0.07) * env(0.07, 0.001, 46) + flt(noise(0.07), 2600) * env(0.07, 0.001, 80) * 0.6; j = int((i * d / n + rng.uniform(0, 0.012)) * SR); o[j:j + len(x)] += x * rng.uniform(0.6, 1)
+        return o
+    if k == "skid": t = t_(d); return (flt(flt(noise(d), 3200), 900, "high") * 0.8 + np.sin(2 * np.pi * np.cumsum(980 - 260 * t / d + 40 * np.sin(2 * np.pi * 23 * t)) / SR) * 0.25) * hump(d, 0.25)
+    if k == "firework": t = t_(1.3); return sweep(95, 34, 1.3) * env(1.3, 0.002, 6) * 1.2 + flt(noise(1.3), 1500) * env(1.3, 0.001, 7) * 0.7 + flt(noise(1.3), 5000, "high") * (rng.uniform(0, 1, 160)[(t * 110).astype(int)] > 0.62) * np.minimum(1, t / 0.15) * np.exp(-t * 3) * 0.35
     raise KeyError(k)
-GAIN = dict(pop=.5, thud=.6, boing=.4, whoosh=.4, wind=.3, glass=.4, on=.55, steps=.4, squeak=.5, ladder=.4, ding=.5, splash=.4, zap=.35, down=.45, click=.5, blip=.4, bus=.6, tick=.5, drill=.3, jack=.3, clank=.45, engine=.3, horn=.5, fanfare=.75, yay=.6)
+GAIN = dict(pop=.5, thud=.6, boing=.4, whoosh=.4, wind=.3, glass=.4, on=.55, steps=.4, squeak=.5, ladder=.4, ding=.5, splash=.4, zap=.35, down=.45, click=.5, blip=.4, bus=.6, tick=.5, drill=.3, jack=.3, clank=.45, engine=.3, horn=.5, build=.55, skid=.35, firework=.5, fanfare=.75, yay=.6)
 S = Track()
 for ev in meta["sfx"]: S.add(fx(ev[0], ev[2] if len(ev) > 2 else None), ev[1], GAIN[ev[0]], rng.uniform(-0.25, 0.25))
 
@@ -87,7 +94,7 @@ def pizz(m, d=0.32): t = t_(d); f = mid(m); return (np.sin(2 * np.pi * f * t) + 
 def bass(m, d=0.4): t = t_(d); return (np.sin(2 * np.pi * mid(m) * t) + 0.3 * np.sin(4 * np.pi * mid(m) * t)) * env(d, 0.006, 6)
 mel = [[0, 4, 7, 4, 9, 7, 4, 2], [0, 4, 7, 12, 9, 7, 4, 7], [5, 9, 12, 9, 7, 5, 4, 5], [7, 11, 14, 11, 7, 5, 4, 2]]
 kick, hat, clap = sweep(120, 45, 0.18) * env(0.18, 0.002, 18), flt(noise(0.04), 7000, "high") * env(0.04, 0.001, 90), flt(flt(noise(0.12), 3500), 900, "high") * env(0.12, 0.001, 32)
-T = meta["shots"]; dark = (T["spark"], T["bat"] + 0.25)
+T = meta["shots"]; dark = (T["spark"], T["lit"])
 for b in range(bars):
     root, ch = prog[b % 4]; t0 = b * 4 * bt
     for i in range(8):
@@ -102,10 +109,13 @@ for b in range(bars):
         if (b // 4) % 2 or b % 4 > 1 or i % 2 == 0: M.add(pizz(72 + mel[b % 4][i], 0.4), at, 0.13, 0.25)
 
 v, vsr = sf.read(B / "voice.wav"); v = resample_poly(v, SR, vsr); v = np.pad(v, (0, max(0, N - len(v))))[:N]
-v = flt(v, 85, "high"); v = v + 0.35 * flt(v, 3200, "high")            # чуть «воздуха»
-v = np.tanh(v / (np.abs(v).max() + 1e-9) * 2.0) / np.tanh(2.0) * 0.85  # плотность
-e = np.sqrt(flt(v ** 2, 5).clip(0)); duck = 1 - 0.5 * np.clip(e / 0.12, 0, 1)
+v = flt(v, 75, "high"); v = v + 0.12 * flt(v, 4500, "high")            # чуть «воздуха»
+lv = np.sqrt(flt(v ** 2, 9).clip(1e-9)); lv = lv / np.percentile(lv, 90) # мягкий компрессор вместо перегруза: голос живой, но ровный
+v = v * np.minimum(1.6, np.maximum(lv, 0.25) ** -0.45); v = v / np.percentile(np.abs(v), 99.95) * 0.8; v = np.where(np.abs(v) > 0.7, np.sign(v) * (0.7 + 0.25 * np.tanh((np.abs(v) - 0.7) / 0.25)), v)
+e = np.sqrt(flt(v ** 2, 5).clip(0)); duck = 1 - 0.7 * np.clip(e / 0.09, 0, 1)
 fade = np.minimum(1, (D - np.arange(N) / SR) / 0.25).clip(0, 1)
-mix = v[:, None] * 0.95 + (M.st() * 0.85 * duck[:, None] + S.st() * 0.62 * (0.35 + 0.65 * duck[:, None]) + P.st() * 0.7 * (0.4 + 0.6 * duck[:, None])) * fade[:, None]
-mix = np.tanh(mix * 1.05); mix *= 0.68 / np.abs(mix).max(); sf.write(B / "mix.wav", mix, SR, subtype="PCM_16")
+mix = v[:, None] * 0.95 + (M.st() * 0.85 * duck[:, None] + S.st() * 0.6 * (0.12 + 0.88 * duck[:, None]) + P.st() * 0.7 * (0.2 + 0.8 * duck[:, None])) * fade[:, None]
+r = np.sqrt((mix ** 2).mean()); mix *= 0.157 / r                          # около -14 LUFS
+pk = np.abs(mix).max(1); w = int(0.004 * SR); pk = np.maximum.reduce([np.roll(pk, k) for k in range(-w, w + 1, 8)])   # лимитер с заглядыванием вперёд
+g = np.minimum(1, 0.78 / np.maximum(pk, 1e-9)); g = np.convolve(g, np.hanning(2 * w + 1) / np.hanning(2 * w + 1).sum(), "same"); mix = np.clip(mix * g[:, None], -0.84, 0.84); sf.write(B / "mix.wav", mix, SR, subtype="PCM_16")
 bg = mix - v[:, None]; print(f"сведено {D:.1f} c; голос {20*np.log10(np.sqrt((v**2).mean())):.1f} dB, общий {20*np.log10(np.sqrt((mix**2).mean())):.1f} dB")
