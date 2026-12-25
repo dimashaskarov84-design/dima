@@ -8,5 +8,5 @@ for a in "$@"; do [ "$a" = --voice ] && voice=1; [ "$a" = --draft ] && { scale=0
 node tools/render.mjs "$ep" --scale $scale --msaa $msaa --out "$frames" --resume
 .venv/bin/python tools/audio.py "$ep"
 mkdir -p out
-ffmpeg -v error -y -framerate 30 -i "$frames/%05d.jpg" -i "$b/mix.wav" -c:v libx264 -preset medium -crf 19 -pix_fmt yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709 -vf "scale=trunc(iw/2)*2:trunc(ih/2)*2:out_color_matrix=bt709:out_range=tv" -c:a aac -b:a 192k -shortest -movflags +faststart "out/$name.mp4"
+ffmpeg -v error -y -framerate 30 -i "$frames/%05d.jpg" -i "$b/mix.wav" -c:v libx264 -preset fast -crf 22 -maxrate 7M -bufsize 14M -pix_fmt yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709 -vf "scale=trunc(iw/2)*2:trunc(ih/2)*2:out_color_matrix=bt709:out_range=tv" -c:a aac -b:a 192k -shortest -movflags +faststart "out/$name.mp4"
 echo "Видео: out/$name.mp4"
