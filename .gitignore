@@ -1,0 +1,8 @@
+node_modules/
+.venv/
+models/
+out/
+__pycache__/
+episodes/*/build/*
+!episodes/*/build/voice.wav
+!episodes/*/build/timing.json

@@ -1,0 +1,11 @@
+{
+  "name": "dima-video",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Генератор вертикальных роликов: 3D-мульт + шарики + озвучка",
+  "dependencies": {
+    "@fontsource/montserrat": "^5.3.1",
+    "three": "^0.188.0"
+  }
+}
