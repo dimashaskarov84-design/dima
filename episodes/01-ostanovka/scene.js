@@ -127,7 +127,7 @@ export function build({ scene, renderer, cue: c, line, end, duration, fps }) {
   }
   function busAt(t, s) {
     if (t < T.hey - 0.05) { const k = (t - T.bus) / (T.hey - T.bus); return { x: lerp(-15, 15, k), z: 4.6, on: t > T.bus - 0.1 && k < 1 }; }
-    if (t < T.work) return { x: 3.0 + 6 * Math.max(0, t - line('v_hey').end - 0.02) ** 2, z: 4.4, on: true, idle: 1 };
+    if (t < T.work - 0.045) return { x: 3.0 + 6 * Math.max(0, t - line('v_hey').end - 0.02) ** 2, z: 4.4, on: true, idle: 1 };
     if (t >= T.road && t < T.yay - 0.04) { const k = (t - T.road) / (T.yay - T.road); return { x: s.x + lerp(11.5, -11, inOut(k) * 0.45 + 0.55 * k), z: 6.8, on: true }; }
     return { x: 0, z: 0, on: false };
   }
