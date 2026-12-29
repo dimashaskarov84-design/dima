@@ -111,7 +111,7 @@ export function makeChar(o = {}) {
   const eyeM = new THREE.MeshStandardMaterial({ color: '#120d10', roughness: 0.2, emissive: '#ffffff', emissiveIntensity: 0 });
   const eyes = [1, -1].map((s) => { const e = grp(sph(0.036, eyeM, 0, 0, 0, 1, 1.55, 0.6), sph(0.011, mat('#fff', { emissive: '#fff', emissiveIntensity: 0.6 }), 0.012, 0.025, 0.02)); e.position.set(0.105 * s, 0.03, 0.276); e.rotation.y = 0.33 * s; e.userData.x = e.position.x; head.add(e); return e; });
   const brows = [1, -1].map((s) => { const b = cap(0.0185, 0.078, mat(c.brow || c.hair), 0.108 * s, 0.128, 0.268); b.rotation.set(0, 0.35 * s, Math.PI / 2); head.add(b); return b; });
-  const mouth = sph(0.034, mat('#4a1212', { roughness: 0.5 }), 0, -0.125, 0.262, 1, 0.6, 0.5); head.add(mouth);
+  const mouth = sph(0.034, mat('#4a1212', { roughness: 0.5 }), 0, c.beard ? -0.15 : -0.125, c.beard ? 0.316 : 0.262, 1, 0.6, 0.5); /* у бородатых рот поверх бороды */ head.add(mouth);
   const smile = tor(0.05, 0.011, black, 0, -0.1, 0.275, Math.PI); smile.rotation.z = Math.PI; head.add(smile);
   if (c.stache) [1, -1].forEach((s) => { const m = sph(0.06, mat(c.hair, { roughness: 0.9 }), 0.052 * s, -0.082, 0.285, 1.15, 0.5, 0.6); m.rotation.z = -0.35 * s; head.add(m); });
   if (c.glasses) [1, -1].forEach((s) => { const t = tor(0.068, 0.01, mat(c.glasses, { metalness: 0.5, roughness: 0.3 }), 0.108 * s, 0.03, 0.3); t.rotation.y = 0.25 * s; head.add(t); });
