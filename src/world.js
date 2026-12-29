@@ -1,8 +1,8 @@
 // Общая декорация: зимняя вечерняя улица, снег, небо, свет.
 import { THREE, mergeGeometries, mat, glow, metal, box, cyl, sph, cap, grp, canvasTex, rnd, lerp, PAL } from './kit.js';
 
-function colored(geo, hex) { const c = new THREE.Color(hex), n = geo.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3); geo.setAttribute('color', new THREE.BufferAttribute(a, 3)); return geo.index ? geo.toNonIndexed() : geo; }
-function firGeo(seed) {
+export function colored(geo, hex) { const c = new THREE.Color(hex), n = geo.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3); geo.setAttribute('color', new THREE.BufferAttribute(a, 3)); return geo.index ? geo.toNonIndexed() : geo; }
+export function firGeo(seed) {
   const parts = [colored(new THREE.CylinderGeometry(0.12, 0.17, 0.8, 8).translate(0, 0.4, 0), '#6b4226')];
   for (let i = 0; i < 5; i++) {
     const r = 1.35 * (1 - i * 0.175), h = 1.15, y = 0.55 + i * 0.68;
@@ -12,7 +12,7 @@ function firGeo(seed) {
   }
   const g = mergeGeometries(parts); g.computeVertexNormals(); return g;
 }
-function facadeTex(seed, wall) {
+export function facadeTex(seed, wall) {
   const draw = (em) => (g, w, h) => {
     g.fillStyle = em ? '#000' : wall; g.fillRect(0, 0, w, h);
     if (!em) { g.fillStyle = 'rgba(0,0,0,.10)'; for (let y = 0; y < h; y += 16) g.fillRect(0, y, w, 2); }

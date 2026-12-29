@@ -45,6 +45,7 @@ const K = Object.keys(F), I = Object.fromEntries(K.map((k, i) => [k, i])), EX = 
 export class Cast {
   constructor(spaces) { this.spaces = spaces; this.list = []; this.now = 0; }
   add(rig, seed) { const a = { rig, seed, tgt: null }; this.list.push(a); return a; }
+  // glide: 1 едет или плывёт, ногами не перебирает
   // записать желаемую позу в текущий момент. space: 0 мир, 1 остановка, 2 автобус
   put(a, o) { a.tgt = o; }
   record(frames, fps, people) {
@@ -63,7 +64,7 @@ export class Cast {
         if (!s || s.sp !== sp || jump || o.cut) { s = a.s = { v: [...v], d: v.map(() => 0), sp, ph: s ? s.ph : a.seed, walk: 0, tuck: 0, pvx: 0, pvz: 0, py: v[1], vy: 0 }; }
         else {
           const ryT = s.v[I.ry] + Math.atan2(Math.sin(v[I.ry] - s.v[I.ry]), Math.cos(v[I.ry] - s.v[I.ry])); if (!o.spin) v[I.ry] = ryT;
-          const vx = (v[0] - s.tx) / dt, vz = (v[2] - s.tz) / dt, vy = (v[1] - s.ty) / dt, sp2 = Math.min(9, Math.hypot(vx, vz)), sn = Math.sin(s.v[I.ry]), cs = Math.cos(s.v[I.ry]);
+          const vx = (v[0] - s.tx) / dt, vz = (v[2] - s.tz) / dt, vy = (v[1] - s.ty) / dt, sp2 = o.glide ? 0 : Math.min(9, Math.hypot(vx, vz)), sn = Math.sin(s.v[I.ry]), cs = Math.cos(s.v[I.ry]);
           const ax = clamp((vx - s.pvx) / dt, -60, 60), az = clamp((vz - s.pvz) / dt, -60, 60), fwd = ax * sn + az * cs, side = ax * cs - az * sn;
           s.d[I.lean] += clamp(fwd, -40, 40) * 0.02 * dt * 9; s.d[I.roll] -= clamp(side, -40, 40) * 0.02 * dt * 9; const gr = Math.abs(vy) < 0.6;
           if (s.vy < -1.6 && vy > s.vy * 0.4) s.d[I.squash] += Math.min(9, -s.vy * 1.6); // приземление

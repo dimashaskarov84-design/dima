@@ -87,8 +87,34 @@ def fx(k, d=None):
     if k == "shine": return sum(np.sin(2 * np.pi * mid(m) * t_(2.4)) * np.minimum(1, t_(2.4) / (0.05 + 0.12 * i)) * np.exp(-t_(2.4) * 1.5) for i, m in enumerate((72, 79, 84, 88, 91))) * 0.17
     if k == "flush": t = t_(1.5); return flt(flt(noise(1.5), 2600), 260, "high") * np.minimum(1, t / 0.08) * np.exp(-t * 1.7) * (0.75 + 0.25 * np.sin(2 * np.pi * (5 + 6 * t) * t)) * 1.2 + sweep(420, 130, 1.5) * env(1.5, 0.1, 2.4) * 0.25
     if k == "fall": return sweep(1500, 420, d) * hump(d, 0.7) * 0.35
+    if k == "chop":  # нож по доске
+        o = np.zeros(int(d * SR) + 6000); n = max(1, int(d * 10.8))
+        for i in range(n): x = sweep(420, 210, 0.05) * env(0.05, 0.001, 60) + flt(noise(0.05), 3800) * env(0.05, 0.001, 95) * 0.8; j = int((i / 10.8 + rng.uniform(0, 0.008)) * SR); o[j:j + len(x)] += x * rng.uniform(0.6, 1)
+        return o
+    if k == "pops":  # сыплются кубики
+        o = np.zeros(int(d * SR) + 6000)
+        for i in range(int(d * 34)): f = rng.uniform(330, 900); x = sweep(f, f * 0.6, 0.05) * env(0.05, 0.001, 55) * rng.uniform(0.2, 0.9); j = int(rng.uniform(0, d) * SR); o[j:j + len(x)] += x
+        return o
+    if k == "beep":  # задний ход
+        t = t_(d); return np.sin(2 * np.pi * 1050 * t) * ((t * 3.2) % 1 < 0.5) * 0.5
+    if k == "cough": t = t_(0.16); return flt(flt(noise(0.16), 1700), 260, "high") * np.minimum(1, t / 0.01) * np.exp(-t * 20) * (0.7 + 0.3 * np.sin(2 * np.pi * 95 * t)) * 1.5
+    if k == "glug":  # густая струя
+        o = flt(flt(noise(d), 700), 120, "high") * 0.35; o = np.pad(o, (0, 9000))
+        for i in range(int(d * 9)): f = rng.uniform(95, 190); q = rng.uniform(0.09, 0.16); x = sweep(f, f * 2.1, q) * hump(q, 0.35) * rng.uniform(0.5, 1); j = int((i / 9 + rng.uniform(0, 0.05)) * SR); o[j:j + len(x)] += x
+        return o
+    if k == "freeze":  # треск льда
+        o = np.zeros(int(1.2 * SR) + 4000)
+        for i in range(46): q = (i / 46) ** 0.7; f = rng.uniform(1800, 5200); x = np.sin(2 * np.pi * f * t_(0.06)) * env(0.06, 0.001, 70) * rng.uniform(0.2, 0.9) + flt(noise(0.06), 4000, "high") * env(0.06, 0.001, 90) * 0.5; j = int(q * SR); o[j:j + len(x)] += x
+        return o
+    if k == "rattle":  # зубы стучат
+        o = np.zeros(int(d * SR) + 4000)
+        for i in range(int(d * 19)): x = np.sin(2 * np.pi * 1500 * t_(0.02)) * env(0.02, 0.001, 200); j = int(i / 19 * SR); o[j:j + len(x)] += x * rng.uniform(0.5, 1)
+        return o
+    if k == "skate": t = t_(d); return flt(flt(noise(d), 6500), 2300, "high") * (np.maximum(0, np.sin(2 * np.pi * 1.45 * t)) ** 1.5 + 0.6 * np.maximum(0, np.sin(2 * np.pi * 1.1 * t + 2)) ** 2) * np.minimum(1, np.minimum(t / 0.1, (d - t) / 0.2)).clip(0)
+    if k == "chime": return sum(a * np.sin(2 * np.pi * f * t_(2.6)) * env(2.6, 0.003, q) for f, a, q in [(131, 0.5, 1.3), (262, 1, 1.6), (314, 0.7, 2.0), (393, 0.5, 2.4), (524, 0.6, 2.6), (786, 0.3, 4)]) * 0.45
     raise KeyError(k)
-GAIN = dict(pop=.5, thud=.6, boing=.4, whoosh=.4, wind=.3, glass=.4, on=.55, steps=.4, squeak=.5, ladder=.4, ding=.5, splash=.4, zap=.35, down=.45, click=.5, blip=.4, bus=.6, tick=.5, drill=.3, jack=.3, clank=.45, engine=.3, horn=.5, build=.55, skid=.35, firework=.5, fanfare=.75, yay=.6, knock=.7, bubble=.4, siren=.3, rocket=.5, rip=.4, shine=.45, flush=.55, fall=.5)
+GAIN = dict(pop=.5, thud=.6, boing=.4, whoosh=.4, wind=.3, glass=.4, on=.55, steps=.4, squeak=.5, ladder=.4, ding=.5, splash=.4, zap=.35, down=.45, click=.5, blip=.4, bus=.6, tick=.5, drill=.3, jack=.3, clank=.45, engine=.3, horn=.5, build=.55, skid=.35, firework=.5, fanfare=.75, yay=.6, knock=.7, bubble=.4, siren=.3, rocket=.5, rip=.4, shine=.45, flush=.55, fall=.5,
+    burst=.45, chop=.5, pops=.45, beep=.3, cough=.55, glug=.6, freeze=.55, rattle=.35, skate=.3, chime=.75)
 S = Track()
 for ev in meta["sfx"]: S.add(fx(ev[0], ev[2] if len(ev) > 2 else None), ev[1], GAIN[ev[0]], rng.uniform(-0.25, 0.25))
 
@@ -106,10 +132,17 @@ prog = [(48, (60, 64, 67)), (45, (57, 60, 64)), (41, (57, 60, 65)), (43, (59, 62
 def pizz(m, d=0.32): t = t_(d); f = mid(m); return (np.sin(2 * np.pi * f * t) + 0.45 * np.sin(4 * np.pi * f * t) * np.exp(-t * 14) + 0.2 * np.sin(6 * np.pi * f * t) * np.exp(-t * 22)) * env(d, 0.003, 11)
 def bass(m, d=0.4): t = t_(d); return (np.sin(2 * np.pi * mid(m) * t) + 0.3 * np.sin(4 * np.pi * mid(m) * t)) * env(d, 0.006, 6)
 mel = [[0, 4, 7, 4, 9, 7, 4, 2], [0, 4, 7, 12, 9, 7, 4, 7], [5, 9, 12, 9, 7, 5, 4, 5], [7, 11, 14, 11, 7, 5, 4, 2]]
+XMAS = "bells" in meta["shots"]            # новогодний выпуск: Jingle Bells (1857, общественное достояние) и бубенцы
+if XMAS:
+    _ = None; C, F, G7, D7 = (48, (60, 64, 67)), (41, (60, 65, 69)), (43, (59, 65, 67)), (50, (60, 66, 69))
+    prog = [C, C, C, C, F, C, D7, G7, C, C, C, C, F, C, G7, C]
+    jb = [[76, _, 76, _, 76, _, _, _]] * 2 + [[76, _, 79, _, 72, _, _, 74], [76, _, _, _, _, _, _, _], [77, _, 77, _, 77, _, _, 77], [77, _, 76, _, 76, _, 76, 76], [76, _, 74, _, 74, _, 76, _], [74, _, _, _, 79, _, _, _]]
+    jb = jb + jb[:6] + [[79, _, 79, _, 77, _, 74, _], [72, _, _, _, 72, 74, 76, 79]]
+    sleigh = sum(np.sin(2 * np.pi * f * t_(0.09)) * env(0.09, 0.001, 42) for f in (4200, 5150, 6330, 7420)) * 0.3
 kick, hat, clap = sweep(120, 45, 0.18) * env(0.18, 0.002, 18), flt(noise(0.04), 7000, "high") * env(0.04, 0.001, 90), flt(flt(noise(0.12), 3500), 900, "high") * env(0.12, 0.001, 32)
 T = meta["shots"]; dark = (T["spark"], T["lit"]) if "lit" in T else (T["orbit"], T["yay"]) if "orbit" in T else (0, 0)   # здесь остаётся один бас
 for b in range(bars):
-    root, ch = prog[b % 4]; t0 = b * 4 * bt
+    root, ch = prog[b % len(prog)]; t0 = b * 4 * bt
     for i in range(8):
         at = t0 + i * bt / 2
         if dark[0] < at < dark[1]:
@@ -119,7 +152,10 @@ for b in range(bars):
         if i % 4 == 2: M.add(clap, at, 0.22); M.add(bass(root - 5), at, 0.22)
         M.add(hat, at + bt / 4, 0.10, 0.3)
         if i % 2: [M.add(pizz(n), at, 0.085, -0.3) for n in ch]
-        if (b // 4) % 2 or b % 4 > 1 or i % 2 == 0: M.add(pizz(72 + mel[b % 4][i], 0.4), at, 0.13, 0.25)
+        if XMAS:
+            M.add(sleigh, at, 0.16 if i % 2 == 0 else 0.09, 0.4); m = jb[b % 16][i]
+            if m: M.add(pizz(m, 0.45), at, 0.17, 0.2); M.add(pizz(m + 12, 0.3), at, 0.05, -0.2)
+        elif (b // 4) % 2 or b % 4 > 1 or i % 2 == 0: M.add(pizz(72 + mel[b % 4][i], 0.4), at, 0.13, 0.25)
 
 v, vsr = sf.read(B / "voice.wav"); v = resample_poly(v, SR, vsr); v = np.pad(v, (0, max(0, N - len(v))))[:N]
 v = flt(v, 75, "high"); v = v + 0.12 * flt(v, 4500, "high")            # чуть «воздуха»
