@@ -3,7 +3,8 @@
 import json, sys
 from pathlib import Path
 import numpy as np, soundfile as sf
-from scipy.signal import butter, sosfilt, resample_poly
+from scipy.ndimage import maximum_filter1d
+from scipy.signal import butter, sosfilt, sosfiltfilt, resample_poly
 
 SR = 44100
 B = Path(sys.argv[1]).resolve() / "build"
@@ -74,8 +75,20 @@ def fx(k, d=None):
         return o
     if k == "skid": t = t_(d); return (flt(flt(noise(d), 3200), 900, "high") * 0.8 + np.sin(2 * np.pi * np.cumsum(980 - 260 * t / d + 40 * np.sin(2 * np.pi * 23 * t)) / SR) * 0.25) * hump(d, 0.25)
     if k == "firework": t = t_(1.3); return sweep(95, 34, 1.3) * env(1.3, 0.002, 6) * 1.2 + flt(noise(1.3), 1500) * env(1.3, 0.001, 7) * 0.7 + flt(noise(1.3), 5000, "high") * (rng.uniform(0, 1, 160)[(t * 110).astype(int)] > 0.62) * np.minimum(1, t / 0.15) * np.exp(-t * 3) * 0.35
+    if k == "knock": return sweep(310, 170, 0.09) * env(0.09, 0.001, 38) * 1.2 + flt(noise(0.09), 2200) * env(0.09, 0.001, 70) * 0.8
+    if k == "bubble":
+        o = np.zeros(int(d * SR) + 6000)
+        for i in range(int(d * 13)): q = rng.uniform(0.05, 0.12); f = rng.uniform(190, 520); x = sweep(f, f * rng.uniform(1.6, 2.6), q) * hump(q, 0.3) * rng.uniform(0.3, 1); j = int(rng.uniform(0, d) * SR); o[j:j + len(x)] += x
+        return o * 0.8
+    if k == "siren": t = t_(d); return flt(np.sign(np.sin(2 * np.pi * np.cumsum(620 + 260 * np.sign(np.sin(2 * np.pi * 3.2 * t))) / SR)), 2200) * np.minimum(1, np.minimum(t / 0.03, (d - t) / 0.05)).clip(0) * 0.4
+    if k == "rocket":
+        t = t_(d); n = noise(d); g = np.minimum(1, t / 0.9) ** 1.5 * np.minimum(1, (d - t) / 1.0).clip(0); return (flt(n, 180, o=3) * 3.2 + flt(flt(n, 900), 120, "high") * 1.0 * (0.8 + 0.2 * np.sin(2 * np.pi * 11 * t))) * g
+    if k == "rip": return flt(flt(noise(0.2), 6500), 1400, "high") * hump(0.2, 0.7) * (0.6 + 0.4 * np.sign(np.sin(2 * np.pi * 95 * t_(0.2)))) * 0.9
+    if k == "shine": return sum(np.sin(2 * np.pi * mid(m) * t_(2.4)) * np.minimum(1, t_(2.4) / (0.05 + 0.12 * i)) * np.exp(-t_(2.4) * 1.5) for i, m in enumerate((72, 79, 84, 88, 91))) * 0.17
+    if k == "flush": t = t_(1.5); return flt(flt(noise(1.5), 2600), 260, "high") * np.minimum(1, t / 0.08) * np.exp(-t * 1.7) * (0.75 + 0.25 * np.sin(2 * np.pi * (5 + 6 * t) * t)) * 1.2 + sweep(420, 130, 1.5) * env(1.5, 0.1, 2.4) * 0.25
+    if k == "fall": return sweep(1500, 420, d) * hump(d, 0.7) * 0.35
     raise KeyError(k)
-GAIN = dict(pop=.5, thud=.6, boing=.4, whoosh=.4, wind=.3, glass=.4, on=.55, steps=.4, squeak=.5, ladder=.4, ding=.5, splash=.4, zap=.35, down=.45, click=.5, blip=.4, bus=.6, tick=.5, drill=.3, jack=.3, clank=.45, engine=.3, horn=.5, build=.55, skid=.35, firework=.5, fanfare=.75, yay=.6)
+GAIN = dict(pop=.5, thud=.6, boing=.4, whoosh=.4, wind=.3, glass=.4, on=.55, steps=.4, squeak=.5, ladder=.4, ding=.5, splash=.4, zap=.35, down=.45, click=.5, blip=.4, bus=.6, tick=.5, drill=.3, jack=.3, clank=.45, engine=.3, horn=.5, build=.55, skid=.35, firework=.5, fanfare=.75, yay=.6, knock=.7, bubble=.4, siren=.3, rocket=.5, rip=.4, shine=.45, flush=.55, fall=.5)
 S = Track()
 for ev in meta["sfx"]: S.add(fx(ev[0], ev[2] if len(ev) > 2 else None), ev[1], GAIN[ev[0]], rng.uniform(-0.25, 0.25))
 
@@ -94,12 +107,12 @@ def pizz(m, d=0.32): t = t_(d); f = mid(m); return (np.sin(2 * np.pi * f * t) + 
 def bass(m, d=0.4): t = t_(d); return (np.sin(2 * np.pi * mid(m) * t) + 0.3 * np.sin(4 * np.pi * mid(m) * t)) * env(d, 0.006, 6)
 mel = [[0, 4, 7, 4, 9, 7, 4, 2], [0, 4, 7, 12, 9, 7, 4, 7], [5, 9, 12, 9, 7, 5, 4, 5], [7, 11, 14, 11, 7, 5, 4, 2]]
 kick, hat, clap = sweep(120, 45, 0.18) * env(0.18, 0.002, 18), flt(noise(0.04), 7000, "high") * env(0.04, 0.001, 90), flt(flt(noise(0.12), 3500), 900, "high") * env(0.12, 0.001, 32)
-T = meta["shots"]; dark = (T["spark"], T["lit"])
+T = meta["shots"]; dark = (T["spark"], T["lit"]) if "lit" in T else (T["orbit"], T["yay"]) if "orbit" in T else (0, 0)   # здесь остаётся один бас
 for b in range(bars):
     root, ch = prog[b % 4]; t0 = b * 4 * bt
     for i in range(8):
         at = t0 + i * bt / 2
-        if dark[0] < at < dark[1]:  # в темноте остаётся только бас
+        if dark[0] < at < dark[1]:
             if i % 4 == 0: M.add(bass(root - 12, 0.7), at, 0.30)
             continue
         if i % 4 == 0: M.add(kick, at, 0.5); M.add(bass(root - 12), at, 0.32)
@@ -112,9 +125,10 @@ v, vsr = sf.read(B / "voice.wav"); v = resample_poly(v, SR, vsr); v = np.pad(v, 
 v = flt(v, 75, "high"); v = v + 0.12 * flt(v, 4500, "high")            # чуть «воздуха»
 lv = np.sqrt(flt(v ** 2, 9).clip(1e-9)); lv = lv / np.percentile(lv, 90) # мягкий компрессор вместо перегруза: голос живой, но ровный
 v = v * np.minimum(1.6, np.maximum(lv, 0.25) ** -0.45); v = v / np.percentile(np.abs(v), 99.95) * 0.8; v = np.where(np.abs(v) > 0.7, np.sign(v) * (0.7 + 0.25 * np.tanh((np.abs(v) - 0.7) / 0.25)), v)
-e = np.sqrt(flt(v ** 2, 5).clip(0)); duck = 1 - 0.7 * np.clip(e / 0.09, 0, 1)
+e = maximum_filter1d(np.sqrt(flt(v ** 2, 8).clip(0)), int(0.4 * SR)); e = sosfiltfilt(butter(1, 3, fs=SR, output="sos"), e)   # фон держится тихим всю фразу, а не прыгает в паузах между словами
+duck = 1 - 0.84 * np.clip(e / 0.07, 0, 1)
 fade = np.minimum(1, (D - np.arange(N) / SR) / 0.25).clip(0, 1)
-mix = v[:, None] * 0.95 + (M.st() * 0.85 * duck[:, None] + S.st() * 0.6 * (0.12 + 0.88 * duck[:, None]) + P.st() * 0.7 * (0.2 + 0.8 * duck[:, None])) * fade[:, None]
+mix = v[:, None] * 0.95 + (M.st() * 0.6 * duck[:, None] + S.st() * 0.5 * (0.05 + 0.95 * duck[:, None]) + P.st() * 0.55 * (0.1 + 0.9 * duck[:, None])) * fade[:, None]
 r = np.sqrt((mix ** 2).mean()); mix *= 0.157 / r                          # около -14 LUFS
 pk = np.abs(mix).max(1); w = int(0.004 * SR); pk = np.maximum.reduce([np.roll(pk, k) for k in range(-w, w + 1, 8)])   # лимитер с заглядыванием вперёд
 g = np.minimum(1, 0.78 / np.maximum(pk, 1e-9)); g = np.convolve(g, np.hanning(2 * w + 1) / np.hanning(2 * w + 1).sum(), "same"); mix = np.clip(mix * g[:, None], -0.84, 0.84); sf.write(B / "mix.wav", mix, SR, subtype="PCM_16")

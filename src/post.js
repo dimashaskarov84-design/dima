@@ -11,13 +11,13 @@ export function makePost(renderer, W, H, samples = 4) {
   const blur = M(`uniform sampler2D t; uniform vec2 d; void main(){ vec3 c=texture2D(t,v).rgb*.227; c+=(texture2D(t,v+d*1.385).rgb+texture2D(t,v-d*1.385).rgb)*.316; c+=(texture2D(t,v+d*3.23).rgb+texture2D(t,v-d*3.23).rgb)*.0703; gl_FragColor=vec4(c,1.); }`, { t: { value: null }, d: { value: new THREE.Vector2() } });
   // смаз: где эта точка мира была кадр назад. Остановка едет вместе с камерой, поэтому для неё своя скорость
   const mrt = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, depthBuffer: false });
-  const mb = M(`uniform sampler2D t,td; uniform mat4 inv,pvp; uniform vec3 oc,ov; uniform float on,shut; uniform vec2 px;
+  const mb = M(`uniform sampler2D t,td; uniform mat4 inv,pvp; uniform vec3 oc,ov,b0,b1; uniform float on,shut; uniform vec2 px;
     void main(){ float z=texture2D(td,v).x; vec4 w=inv*vec4(v*2.-1.,z*2.-1.,1.); w/=w.w; vec3 q=w.xyz-oc;
-      if(on>.5&&q.x>-4.4&&q.x<7.7&&q.y>-1.3&&q.y<8.6&&abs(q.z)<1.62) w.xyz-=ov;
+      if(on>.5&&all(greaterThan(q,b0))&&all(lessThan(q,b1))) w.xyz-=ov;
       vec4 p=pvp*vec4(w.xyz,1.); vec2 d=(v-(p.xy/p.w*.5+.5))*shut; float L=length(d/px); if(L>42.) d*=42./L;
       vec4 c0=texture2D(t,v); vec3 c=c0.rgb; if(L<.7){ gl_FragColor=c0; return; } float n=1., j=fract(sin(dot(gl_FragCoord.xy,vec2(12.99,78.23)))*43758.5)-.5;
       for(int i=0;i<10;i++){ vec2 u=v+d*((float(i)+.5+j*.8)/10.-.5); if(u.x<0.||u.y<0.||u.x>1.||u.y>1.) continue; float s=texture2D(td,u).x; float k=s<z-(1.-z)*.12?0.:1.; c+=min(texture2D(t,u).rgb,vec3(12.))*k; n+=k; }
-      gl_FragColor=vec4(c/n,c0.a); }`, { t: { value: rt.texture }, td: { value: rt.depthTexture }, inv: { value: new THREE.Matrix4() }, pvp: { value: new THREE.Matrix4() }, oc: { value: new THREE.Vector3() }, ov: { value: new THREE.Vector3() }, on: { value: 0 }, shut: { value: 0.55 }, px: { value: new THREE.Vector2(1 / W, 1 / H) } });
+      gl_FragColor=vec4(c/n,c0.a); }`, { t: { value: rt.texture }, td: { value: rt.depthTexture }, inv: { value: new THREE.Matrix4() }, pvp: { value: new THREE.Matrix4() }, oc: { value: new THREE.Vector3() }, ov: { value: new THREE.Vector3() }, b0: { value: new THREE.Vector3(-4.4, -1.3, -1.62) }, b1: { value: new THREE.Vector3(7.7, 8.6, 1.62) }, on: { value: 0 }, shut: { value: 0.55 }, px: { value: new THREE.Vector2(1 / W, 1 / H) } });
   const comp = M(`
     uniform sampler2D t,td,b1,b2; uniform vec2 px; uniform float near,far,expo,proj,time,sat; uniform vec3 tint;
     float W(vec2 u){ float z=texture2D(td,u).x; float d=near*far/(far-z*(far-near)); return 1./d; }
@@ -46,7 +46,7 @@ export function makePost(renderer, W, H, samples = 4) {
     comp, render(scene, camera, prev, own) {
       renderer.setRenderTarget(rt); renderer.render(scene, camera);
       const mu = mb.uniforms, moved = prev && (prev.position.distanceToSquared(camera.position) > 1e-6 || 1 - Math.abs(prev.quaternion.dot(camera.quaternion)) > 1e-9);
-      if (moved) { mu.inv.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse); mu.pvp.value.multiplyMatrices(prev.projectionMatrix, prev.matrixWorldInverse); mu.on.value = own ? 1 : 0; if (own) { mu.oc.value.set(own.x, own.y, own.z); mu.ov.value.set(own.vx, 0, 0); } pass(mb, mrt); }
+      if (moved) { mu.inv.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse); mu.pvp.value.multiplyMatrices(prev.projectionMatrix, prev.matrixWorldInverse); mu.on.value = own ? 1 : 0; if (own) { mu.oc.value.set(own.x, own.y, own.z); mu.ov.value.set(own.vx || 0, own.vy || 0, own.vz || 0); if (own.box) { mu.b0.value.set(...own.box[0]); mu.b1.value.set(...own.box[1]); } } pass(mb, mrt); }
       const src = moved ? mrt.texture : rt.texture; bright.uniforms.t.value = src; comp.uniforms.t.value = src;
       pass(bright, a4); bl(a4, b4, 1); bl(a4, b4, 1.8);
       blur.uniforms.t.value = a4.texture; blur.uniforms.d.value.set(1 / a4.width, 0); pass(blur, a12); bl(a12, b12, 1); bl(a12, b12, 2);
