@@ -110,7 +110,7 @@ with ThreadPoolExecutor(4) as ex: als = list(ex.map(align, clips, [l["text"] for
 audio, pos, lines, prev = [np.zeros(int(SR * LEAD), np.float32)], LEAD, [], None
 for l, a, al in zip(script["lines"], clips, als):
     who = l.get("who", "диктор")
-    if prev is not None: g = GAP["same" if who == prev else "swap"]; audio.append(np.zeros(int(SR * g), np.float32)); pos += g
+    if prev is not None: g = l.get("pause", GAP["same" if who == prev else "swap"]); audio.append(np.zeros(int(SR * g), np.float32)); pos += g
     show = [re.sub(r'[.,!?:;«»"…]+$|^[«"]+', "", t) if who == "диктор" else re.sub(r"[,.;:]+$", "", t) for t in l["text"].split()]
     assert len(show) == len(al), (show, len(al))
     q = {"id": l["id"], "who": who, "text": l["text"], "start": round(pos, 3), "end": round(pos + len(a) / SR, 3),
