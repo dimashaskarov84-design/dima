@@ -38,7 +38,7 @@ export function assembler(g, { skip = [], spread = 2.6, from = null, each = 0.4,
 const F = { //   частота, затухание, по умолчанию
   x: [26, 1, 0], y: [60, 1, 0], z: [26, 1, 0], ry: [13, 0.72, 0], sit: [16, 0.7, 0], lean: [11, 0.45, 0], twist: [10, 0.55, 0], roll: [10, 0.4, 0], squash: [26, 0.28, 0],
   lx: [15, 0.48, 0], lz: [14, 0.5, 0.12], lb: [17, 0.42, 0.3], rx: [15, 0.48, 0], rz: [14, 0.5, 0.12], rb: [17, 0.42, 0.3], kick: [30, 0.6, 0], knees: [16, 0.6, 0],
-  yaw: [12, 0.62, 0], pitch: [13, 0.55, 0], tilt: [9, 0.45, 0], brow: [22, 0.7, 0], happy: [20, 1, 1], eye: [28, 0.6, 1], ex: [30, 0.8, 0], shiver: [12, 1, 0], groove: [6, 1, 0], dark: [20, 1, 0], talk: [60, 1, 0],
+  yaw: [12, 0.62, 0], pitch: [13, 0.55, 0], tilt: [9, 0.45, 0], brow: [22, 0.7, 0], happy: [20, 1, 1], eye: [28, 0.6, 1], ex: [30, 0.8, 0], shiver: [12, 1, 0], groove: [6, 1, 0], dark: [20, 1, 0], talk: [60, 1, 0], reach: [22, 1, 1],
 };
 const K = Object.keys(F), I = Object.fromEntries(K.map((k, i) => [k, i])), EX = ['walk', 'phase', 'tuck', 'space', 'on'], NP = K.length + EX.length;
 
@@ -92,19 +92,25 @@ function drawPose(r, t, seed, g, walk, ph, tuck) {
   r.body.rotation.set(g('lean') + bt * 0.05 * gv, -Math.cos(ph) * 0.2 * walk, g('roll') + Math.sin(beat) * 0.09 * gv);
   r.body.scale.set(1 + sq * 0.32, 1 - sq * 0.36, 1 + sq * 0.32);
   r.torso.rotation.y = g('twist'); r.torso.scale.set(1 + br * 0.008, 1 + br * 0.016, 1 + br * 0.014);
-  const leg = (L, p, s) => { const sw = -Math.cos(p) * 0.85 * walk, bend = Math.max(0, -Math.sin(p)) * 1.35 * walk; const st = sw - tuck * 0.7 - kn * 0.75 - (s < 0 ? g('kick') : 0); L.hip.rotation.x = lerp(st, -Math.PI / 2 + 0.12 + Math.sin(t * 3.1 + seed + s) * 0.05, sit); L.kn.rotation.x = lerp(bend + tuck * 1.3 + kn * 1.45 + (s < 0 ? Math.max(0, -g('kick')) * 0.9 : 0), Math.PI / 2 - 0.2 + Math.sin(t * 4.3 + seed + s * 1.4) * 0.28, sit); L.hip.rotation.z = s * (0.05 + tuck * 0.15); };
+  const leg = (L, p, s) => { const sw = -Math.cos(p) * 0.85 * walk, bend = Math.max(0, -Math.sin(p)) * 1.35 * walk; const st = sw - tuck * 0.7 - kn * 0.75 - (s < 0 ? g('kick') : 0); L.hip.rotation.x = lerp(st, -Math.PI / 2 + 0.12 + Math.sin(t * 3.1 + seed + s) * 0.05, sit); L.kn.rotation.x = lerp(bend + tuck * 1.3 + kn * 1.45 + (s < 0 ? Math.max(0, -g('kick')) * 0.9 : 0), Math.PI / 2 - 0.2 + Math.sin(t * 4.3 + seed + s * 1.4) * 0.28, sit); L.hip.rotation.z = s * (0.05 + tuck * 0.15); L.limb.update(L.kn.rotation.x); };
   leg(r.legL, ph, 1); leg(r.legR, ph + Math.PI, -1);
-  const arm = (A, x, z, b, s, p) => { const w = walk * (Math.abs(x) > 1.0 ? 0.15 : 1); A.sh.rotation.set(x + Math.cos(p) * 0.95 * w + j(s) * 0.07 + br * 0.02 + Math.sin(beat + s) * 0.1 * gv, 0, (z + tuck * 0.5) * s + j(s + 2) * 0.03); A.el.rotation.set(-(b + 0.95 * w + Math.max(0, Math.cos(p)) * 0.3 * w), 0, 0); };
+  const arm = (A, x, z, b, s, p) => { const w = walk * (Math.abs(x) > 1.0 ? 0.15 : 1); A.sh.rotation.set(x + Math.cos(p) * 0.95 * w + j(s) * 0.07 + br * 0.02 + Math.sin(beat + s) * 0.1 * gv, 0, (z + tuck * 0.5) * s + j(s + 2) * 0.03); const e = -(b + 0.95 * w + Math.max(0, Math.cos(p)) * 0.3 * w), k = g('reach'); A.el.rotation.set(e, 0, 0); A.el.position.y = -0.2 * k; A.hd.position.y = -0.155 * k; A.limb.update(e, k); };
   arm(r.armL, g('lx'), g('lz'), g('lb'), 1, ph); arm(r.armR, g('rx'), g('rz'), g('rb'), -1, ph + Math.PI);
-  const tk = g('talk'); r.head.rotation.set(g('pitch') - g('lean') * 0.55 + j(5) * 0.04 - tk * 0.07 + bt * 0.05 * gv, g('yaw') - g('twist') * 0.6 + Math.cos(ph) * 0.14 * walk, g('tilt') - g('roll') * 0.5 + Math.sin(beat) * 0.07 * gv); r.head.position.y = 0.78 - sq * 0.04 + tk * 0.012;
+  const tk = g('talk'); r.head.rotation.set(g('pitch') - g('lean') * 0.55 + j(5) * 0.04 - tk * 0.07 + bt * 0.05 * gv, g('yaw') - g('twist') * 0.6 + Math.cos(ph) * 0.14 * walk, g('tilt') - g('roll') * 0.5 + Math.sin(beat) * 0.07 * gv); r.head.position.y = 0.8 - sq * 0.04 + tk * 0.012;
   r.head.scale.set(1 + sq * 0.12, 1 - sq * 0.12, 1 + sq * 0.12);
   const dk = g('dark'), bl = (t * 0.83 + seed * 0.37) % 2.3 < 0.1 ? 0.1 : 1, happy = g('happy'), ey = Math.max(0.05, g('eye')) * bl * (1 + dk * 0.3), ex = g('ex') * 0.03;
   r.eyes.forEach((e, i) => { e.scale.set(0.75 + 0.25 * Math.max(g('eye'), 0.6) + dk * 0.35, ey, 1); e.position.x = e.userData.x + ex; });
   r.eyeM.emissiveIntensity = dk * 1.7; const bw = g('brow');
-  r.brows.forEach((b, i) => { const s = i ? -1 : 1; b.rotation.z = Math.PI / 2 + bw * 0.5 * s; b.position.y = 0.128 + Math.max(0, g('eye') - 1) * 0.07 - bw * 0.012 + tk * 0.012; });
+  r.brows.forEach((b, i) => { const s = i ? -1 : 1; b.rotation.z = Math.PI / 2 + bw * 0.5 * s; b.position.y = Math.min(r.browMax || 1, (r.browY || 0.128) + Math.max(0, g('eye') - 1) * 0.07 - bw * 0.012 + tk * 0.012); });
   const open = Math.max(tk, sh * 0.35 * (0.6 + 0.4 * Math.sin(t * 40)), clamp(0.5 - happy), clamp(g('eye') - 1.15) * 1.6);
   r.mouth.visible = open > 0.07; r.mouth.scale.set(1.15 - open * 0.25 + sh * 0.4, 0.3 + open * 1.5, 0.5); r.smile.visible = !r.mouth.visible; r.smile.scale.setScalar(0.85 + 0.35 * clamp(happy - 0.5));
   if (r.pom) { r.pom.position.set(-g('roll') * 0.12 - Math.sin(ph) * 0.03 * walk + Math.sin(beat) * 0.02 * gv, 0.37 - sq * 0.05, -g('lean') * 0.1); }
+}
+
+// точный захват: куда поставить кисть (в координатах персонажа от его ступней), side 1 левая, -1 правая -> [вперёд, вбок, локоть]
+export function grab(side, x, y, z, reach = 1, sit = 0) {
+  const L1 = 0.2 * reach, L2 = 0.22 * reach; let px = x - 0.205 * side, py = y - lerp(0.82, 0.5, sit), pz = z; const d0 = Math.hypot(px, py, pz), d = clamp(d0, 0.08, (L1 + L2) * 0.995); px *= d / d0; py *= d / d0; pz *= d / d0;
+  const cb = clamp((d * d - L1 * L1 - L2 * L2) / (2 * L1 * L2), -1, 1), b = Math.acos(cb), y0 = -(L1 + L2 * cb), z0 = L2 * Math.sin(b), f = Math.asin(clamp(-px / y0, -1, 1)); let a = Math.atan2(pz, py) - Math.atan2(z0, y0 * Math.cos(f)); a = Math.atan2(Math.sin(a), Math.cos(a)); if (a > 1.6) a -= Math.PI * 2; return [a, f * side, b];
 }
 
 // бег по точкам
