@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// Кадры выпуска. node render.mjs [--at 1,5,9] [--scale 1] [--fps 60] [--out папка]
+// Кадры 2D-выпусков (03, 04). node tools/render2d.mjs <папка выпуска> [--at 1,5,9] [--scale 1] [--fps 60] [--out папка]
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { createRequire } from 'node:module';
-const pw = createRequire(import.meta.url)('playwright'), here = import.meta.dirname, root = path.resolve(here, '../..'), arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i < 0 ? d : process.argv[i + 1]; };
+const pw = createRequire(import.meta.url)('playwright'), root = path.resolve(import.meta.dirname, '..'), arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i < 0 ? d : process.argv[i + 1]; }, here = path.resolve(process.argv[2]);
 const outDir = path.resolve(arg('out', path.join(here, 'build/frames'))), FPS = +arg('fps', 60); fs.mkdirSync(outDir, { recursive: true });
 const types = { '.js': 'text/javascript', '.html': 'text/html', '.json': 'application/json', '.woff2': 'font/woff2' };
 const srv = http.createServer((q, r) => {
