@@ -14,13 +14,14 @@ extern "C" void splat(float*hdr,float*zb,int w,int h,const float*a,const float*b
       float d[3]; for(int j=0;j<3;j++)d[j]=a[i*3+j]+(b[i*3+j]-a[i*3+j])*t-C[j];
       float z=d[0]*C[9]+d[1]*C[10]+d[2]*C[11]; if(z<.06f)continue; float f=C[12]/z*h*.5f;
       float X=(d[0]*C[3]+d[1]*C[4]+d[2]*C[5])*f-C[13]*h*.5f+w*.5f, Y=-((d[0]*C[6]+d[1]*C[7]+d[2]*C[8])*f-C[14]*h*.5f)+h*.5f;
-      float coc=C[15]*std::fabs(z-C[16])/C[16]*f; float r=std::sqrt(size[i]*size[i]*f*f+coc*coc); if(r>h*.12f)r=h*.12f; if(X<-r||Y<-r||X>w+r||Y>h+r)continue;
+      float coc=C[15]*std::fabs(z-C[16])/C[16]*f; float r=std::sqrt(size[i]*size[i]*f*f+coc*coc); float full=r; if(r>h*.05f)r=h*.05f; // искра у самого объектива не должна засветить кадр
+      if(X<-r||Y<-r||X>w+r||Y>h+r)continue;
       float e=size[i]*f; e=e*e/sub; // энергия по площади
       if(r<1.0f){ // мельче пикселя: билинейно
         int x=(int)std::floor(X-.5f),y=(int)std::floor(Y-.5f); if(x<0||y<0||x>=w-1||y>=h-1)continue; if(zb&&zb[y*w+x]<z-.02f)continue; float fx=X-.5f-x,fy=Y-.5f-y; float W[4]={(1-fx)*(1-fy),fx*(1-fy),(1-fx)*fy,fx*fy}; int q[4]={y*w+x,y*w+x+1,(y+1)*w+x,(y+1)*w+x+1};
         for(int j=0;j<4;j++)for(int c=0;c<3;c++)hdr[q[j]*3+c]+=col[i*3+c]*e*W[j]*3.14f; continue; }
       
-      float g=e/(r*r); int x0=std::fmax(0,X-r-1),x1=std::fmin(w-1,X+r+1),y0=std::fmax(0,Y-r-1),y1=std::fmin(h-1,Y+r+1);
+      float g=e/(full*full); if(full>h*.05f)g*=h*.05f/full; int x0=std::fmax(0,X-r-1),x1=std::fmin(w-1,X+r+1),y0=std::fmax(0,Y-r-1),y1=std::fmin(h-1,Y+r+1);
       for(int y=y0;y<=y1;y++)for(int x=x0;x<=x1;x++){ float dx=x+.5f-X,dy=y+.5f-Y; float D=std::sqrt(dx*dx+dy*dy); float m=r+.5f-D; if(m<=0)continue; if(m>1)m=1; if(zb&&zb[y*w+x]<z-.02f)continue; float rim=coc>4?.75f+.5f*(D/r)*(D/r):1.f;
         for(int c=0;c<3;c++)hdr[(y*w+x)*3+c]+=col[i*3+c]*g*m*rim; }
     } }
