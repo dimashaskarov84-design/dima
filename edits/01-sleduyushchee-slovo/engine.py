@@ -50,7 +50,9 @@ def code_tex():
     global _code
     if _code is None:
         W, H, n = 2048, 2048, 48
-        src = [l.strip() for l in open(os.path.join(HERE, 'render.ispc'), encoding='utf8') if len(l.strip()) > 50]; f = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf', 30)
+        src = [l.strip() for l in open(os.path.join(HERE, 'render.ispc'), encoding='utf8')]
+        if os.environ.get('EDIT_LANG') == 'en': src = [l.split('//')[0].strip() for l in src]
+        src = [l for l in src if len(l) > 50]; f = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf', 30)
         im = Image.new('L', (W, H), 0); d = ImageDraw.Draw(im); lh = H / n
         for i in range(n): d.text((6, i * lh + 3), (src[(i * 5) % len(src)] + '   ' + src[(i * 5 + 2) % len(src)])[:112], font=f, fill=255)
         _code = np.ascontiguousarray(np.asarray(im).astype(np.float32) / 255)

@@ -4,7 +4,11 @@ import numpy as np
 from engine import *
 
 FPS, BEAT, BAR = 60, .4, 1.6
-TAIL = os.environ.get('TAIL', 'это точно не клод делал')  # последняя реплика скептика
+EN = os.environ.get('EDIT_LANG') == 'en'
+# весь текст ролика: вопрос скептика, ответы (секунда, строка), слова первого и второго дропа, титр перебивки, финал
+TXT = dict(q=["you're just guessing", 'the next word'], type1=[(1.7, 'yeah.'), (2.9, 'watch this one.')], a=['EVERY', 'FRAME', 'IS', 'CODE'], b=['NO\nCAMERA', 'NO\nSAMPLES', 'NO\nGPU', 'JUST\nWORDS'], mid='one word at a time', tail='no way claude made this', type2=[(1.42, 'guess.')]) if EN else \
+      dict(q=['ты просто угадываешь', 'следующее слово'], type1=[(1.7, 'да.'), (2.9, 'смотри, какое.')], a=['КАЖДЫЙ', 'КАДР', 'ЗДЕСЬ', 'КОД'], b=['НИ\nКАМЕРЫ', 'НИ\nСЭМПЛА', 'НИ\nВИДЕОКАРТЫ', 'ТОЛЬКО\nСЛОВА'], mid='одно слово за другим', tail='это точно не клод делал', type2=[(1.42, 'угадай.')])
+TAIL = os.environ.get('TAIL', TXT['tail'])  # последняя реплика скептика
 sat = lambda x: min(max(x, 0.), 1.)
 def ss(a, b, x): x = sat((x - a) / (b - a)); return x * x * (3 - 2 * x)
 lerp = lambda a, b, t: a + (b - a) * t
@@ -37,7 +41,8 @@ def hero_side(t, T):
 def word(s, glow, cam, **kw):
     n = s.count('\n') + 1
     def f(t, T):
-        _, asp = text_sdf(s); x = t / T; w = kw.get('w', 1.30); W = dict(LX=-math.sin(cam) * 1.1, LY=3.72 - w / asp + kw.get('dy', 0), LZ=-1.1, LW=w, LH=w / asp, LD=.16, LYAW=cam * .45, LGLOW=glow * (1 + 1.2 * hit(t, 9)), LIT=.25)
+        _, asp = text_sdf(s); x = t / T; w = min(kw.get('w', 1.30), asp * ((.58 if n == 1 else .78) if EN else 1.))  # короткие слова не должны налезать на голову
+        W = dict(LX=-math.sin(cam) * 1.1, LY=3.72 - w / asp + kw.get('dy', 0), LZ=-1.1, LW=w, LH=w / asp, LD=.16, LYAW=cam * .45, LGLOW=glow * (1 + 1.2 * hit(t, 9)), LIT=.25)
         p = orbit(dict(FOV=.72 * (1 - .10 * hit(t, 8)) - .05 * x, HSIZE=0, BGLOW=1.0 + .6 * hit(t), WIND=1.1, FOGL=.22, FYAW=cam * 1.4, TIME0=kw.get('t0', 0), REFL=1, ARML=kw.get('al', 0), ARMR=kw.get('ar', 0)), cam + .10 * x, 6.3 - .7 * eo(t, 9), kw.get('y', .8), ty=1.86)
         p.update(W); p.update(RIM); p.update(kw.get('p', {})); return shake(p, t, .09, len(s)), dict(dict(ray=.14, ca=.001 + .012 * hit(t, 9), flash=.75 * hit(t, 22)), **kw.get('post', {})), dict(text=s, ctr='head', emb=900, pulse=hit(t, 6))
     return f
@@ -86,9 +91,9 @@ def title(t, T):
 
 HALF = BEAT / 2
 # (длина в ударах, план)
-DROP_A = [(1.5, hero_wide), (2.5, hero_side), (1, word('КАЖДЫЙ', -.75, -.28, al=0)), (1, word('КАДР', .62, .30, ar=.9, y=.5)), (1, word('ЗДЕСЬ', -.8, .12, al=.95, ar=.95, y=1.5, p=dict(FOGL=1.1), post=dict(mode=2, thr=.50))), (1, word('КОД', -.95, -.10, y=.35, al=1.5, w=1.16)),
+DROP_A = [(1.5, hero_wide), (2.5, hero_side), (1, word(TXT['a'][0], -.75, -.28, al=0)), (1, word(TXT['a'][1], .62, .30, ar=.9, y=.5)), (1, word(TXT['a'][2], -.8, .12, al=.95, ar=.95, y=1.5, p=dict(FOGL=.95 if EN else 1.1), post=dict(mode=2, thr=.61 if EN else .50))), (1, word(TXT['a'][3], -.95, -.10, y=.35, al=1.5, w=1.16)),
           (4, tunnel), (2, hand), (2, macro), (2, sun), (2, sunback), (1, pose('ivory', -.3, .75, 1.55)), (1, pose('coral', .35, 1.0, 1.0, yaw=.2, r=5.4)), (.5, pose('dark', 0, .2, 1.7, mode=1)), (.5, pose('ivory', .5, 1.5, .4, inv=1, r=3.2)), (1, eye_hit)]
-DROP_B = [(4, army), (1, word('НИ\nКАМЕРЫ', -.75, .25, ar=1.3)), (1, word('НИ\nСЭМПЛА', .62, -.28, al=.8, y=.5)), (1, word('НИ\nВИДЕОКАРТЫ', -.8, .10, al=1.0, ar=1.0, y=1.4)), (1, word('ТОЛЬКО\nСЛОВА', .75, -.06, y=.4)),
+DROP_B = [(4, army), (1, word(TXT['b'][0], -.75, .25, ar=1.3)), (1, word(TXT['b'][1], .62, -.28, al=.8, y=.5)), (1, word(TXT['b'][2], -.8, .10, al=1.0, ar=1.0, y=1.4)), (1, word(TXT['b'][3], .75, -.06, y=.4)),
           (.5, eye_hit), (.5, pose('coral', -.5, .3, 1.5, r=3.4)), (.5, collar), (.5, pose('dark', .4, 1.0, 1.0, mode=2, r=4.6)), (1, fist), (.5, macro), (.5, pose('ivory', .2, 1.6, 1.6, y=.4)),
           (4, vortex), (8, title)]
 assert sum(n for n, _ in DROP_A) == 24 and sum(n for n, _ in DROP_B) == 24
@@ -151,10 +156,10 @@ def layer(F, items):
 wid = lambda s, k, z: font(k, 200).getlength(s) * z / 200
 GREY, LIGHT, HOT = (.17, .16, .155), (.86, .80, .72), (1.6, .42, .14)
 # (секунда, сколько букв уже набрано) считаются из одного расписания, его же читает звук
-TYPE1 = [(1.7, 'да.'), (2.9, 'смотри, какое.')]; TYPE2 = [(1.42, 'угадай.')]; CPS = 15
+TYPE1, TYPE2 = TXT['type1'], TXT['type2']; CPS = 15
 def typed(t, at, s): return s[:max(0, min(len(s), int((t - at) * CPS) + 1))] if t >= at else ''
 def chat(F, t, T, which):
-    if which == 1: Q = ['ты просто угадываешь', 'следующее слово']; a = ss(-.2, .1, t); y = 800
+    if which == 1: Q = TXT['q']; a = ss(-.2, .1, t); y = 800
     else: Q = [TAIL]; a = ss(.18, .30, t); y = 850
     size = 74; 
     while max(wid(q, 'ital', size) for q in Q) > 900: size -= 1
@@ -183,7 +188,7 @@ def frame(F, i, spp=6):
     if f == 'break':
         p = lambda t: orbit(dict(FOV=.72 - .10 * t / T, HSIZE=0, FLOOR=0, APER=.012, FOCUS=4.2), lerp(-.42, .28, t / T), 4.6 - .5 * t / T, 1.35, ty=1.30)
         F.scene(3, p(t), p(t + dt), 1, i); dissolve(F, t, dt, T); e = ss(.93, 1, t / T); al = ss(.55, .9, t) * (1 - ss(2.25, 2.5, t)); 
-        s = 'одно слово за другим'; z = 66; layer(F, [('ital', s, 540 - wid(s, 'ital', z) / 2, 1660, z, (.8, .74, .66), al)])
+        s = TXT['mid']; z = 66; layer(F, [('ital', s, 540 - wid(s, 'ital', z) / 2, 1660, z, (.8, .74, .66), al)])
         return F.finish(i, center=F.project((0, 1.75, 0)), bloom=.07, ray=.10 + .5 * ss(.8, 1, t / T), grain=.04, vig=.5, flash=max(hit(t, 9) * .9, e), sat=1.05)
     P0, post, ex, z0 = params(f, t, T, g); P1, _, _, z1 = params(f, t + dt, T, g + dt)
     if z0 is not None:  # полёт по тоннелю: едет вся сцена целиком

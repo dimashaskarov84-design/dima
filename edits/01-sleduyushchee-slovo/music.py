@@ -128,7 +128,7 @@ mix = bus['drums'] * .92 + filt(bus['bass'], 'highpass', 28) * D * .86 + bl2 * (
 mix = filt(mix, 'highpass', 25) * gate[:, None] + bus['dry']; lo = filt(mix, 'lowpass', 130); mix = mix - lo + lo.mean(1, keepdims=True)  # низ в моно
 mix = mix[:N]; ramp = np.ones(N); k = int(.25 * SR); ramp[-k:] = np.linspace(1, 0, k) ** 1.5; mix *= ramp[:, None]
 x = resample_poly(mix * GAIN, 4, 1, axis=0); x = np.where(np.abs(x) < .6, x, np.sign(x) * (.6 + .36 * np.tanh((np.abs(x) - .6) / .36))); mix = np.clip(resample_poly(x, 1, 4, axis=0)[:N] * .89, -.92, .92)
-with wave.open(os.path.join(E.BUILD, 'mix.wav'), 'wb') as w: w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((mix * 32767).astype('<i2').tobytes())
+with wave.open(os.path.join(E.BUILD, 'mix-en.wav' if E.EN else 'mix.wav'), 'wb') as w: w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((mix * 32767).astype('<i2').tobytes())
 for n, a, b in (('интро', 0, A0), ('дроп A', A0, BRK), ('перебивка', BRK, B0), ('дроп B', B0, OUT), ('финал', OUT, N / SR)): s = mix[int(a * SR):int(b * SR)]; print(n, 'rms %.1f dB, пик %.2f' % (20 * np.log10(np.sqrt((s ** 2).mean()) + 1e-9), np.abs(s).max()))
 if os.environ.get('STEMS'):
     a, b = int(A0 * SR), int(BRK * SR); db = lambda s: 20 * np.log10(np.sqrt((s ** 2).mean()) + 1e-9)
