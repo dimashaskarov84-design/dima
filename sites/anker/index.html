@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Мастерская Анкер</title>
+<meta name="claude:search" content="Демонстрационный 3D-сайт часовой мастерской на русском языке. Карманные часы собираются из летящих деталей, при прокрутке разбираются на шесть узлов вдоль горизонтальной ленты, рядом тянется цепочка с физикой. Можно переключать частоту анкерного хода, слушать тиканье и раскачать часы с текущим временем. Фон меняется с белого на кобальтовый и рубиновый. Иммерсивный лендинг, WebGL, three.js.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=Oranienbaum&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}
+html{background:#f6f5f2}
+body{margin:0;color-scheme:light;background:#f6f5f2;color:var(--ink);font:400 17px/1.5 "Golos Text",system-ui,sans-serif;--ink:#11131a;--btn:#11131a;--btnink:#fff;overflow-x:clip}
+body.night{--ink:#fff;--btn:#fff;--btnink:#11131a}
+h1,h2,h3,.word,header b{font-family:Oranienbaum,"Times New Roman",serif;font-weight:400;margin:0;line-height:1.05;text-wrap:balance}
+h1,h2{font-size:clamp(34px,4.1vw,60px)}
+h3{font-size:clamp(28px,2.7vw,40px)}
+p{margin:0;text-wrap:pretty}
+#stage{position:fixed;inset:0;overflow:clip;background:radial-gradient(circle at 62% 42%,var(--a,#fff),var(--b,#e9e7e2));color:var(--ink);transition:color .35s}
+#words,#track{position:absolute;inset:0 auto 0 0;display:flex;height:100%;will-change:transform}
+#words{pointer-events:none}
+#gl{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.word{position:absolute;left:50vw;bottom:-.06em;transform:translateX(-50%);font-size:29.5vw;line-height:.8;white-space:nowrap;color:#11131a}
+section{position:relative;flex:none;height:100%;width:100vw}
+.slot{position:absolute;pointer-events:none}
+
+header{position:absolute;z-index:3;inset:0 0 auto;display:flex;align-items:center;gap:28px;padding:14px max(3vw,16px)}
+header b{font-size:28px;margin-right:auto}
+header a{color:inherit;text-decoration:none;display:flex;align-items:center;min-height:44px}
+header a:hover,header a[aria-current]{text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:2px}
+#bar{position:absolute;z-index:3;left:0;bottom:0;height:4px;width:100%;background:var(--ink);transform-origin:0 50%;transform:scaleX(0)}
+button,.btn{font:500 17px/1.2 "Golos Text",system-ui,sans-serif;min-height:48px;padding:12px 22px;border-radius:99px;border:2px solid var(--btn);background:var(--btn);color:var(--btnink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;transition:transform .2s,background .2s,color .2s}
+button:hover,.btn:hover{transform:translateY(-2px)}
+button.line,button[aria-pressed=false]{background:transparent;color:var(--ink);border-color:currentColor}
+:focus-visible{outline:3px solid #ff2e63;outline-offset:3px}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+
+#top .lead{position:absolute;left:max(3vw,16px);top:17vh;width:min(31vw,440px);display:grid;gap:20px;justify-items:start}
+#top .side{position:absolute;right:max(3vw,16px);top:17.6vh;width:min(20vw,270px)}
+#top .slot{left:50%;top:45%;width:min(78vh,52vw);height:min(78vh,52vw);transform:translate(-50%,-50%)}
+
+#parts{width:auto;display:flex;padding-left:12vw}
+.part{position:relative;width:47vw;height:100%}
+.part .slot{left:50%;width:min(52vh,38vw);height:min(52vh,38vw);transform:translate(-50%,-50%);top:41%}
+.part div{position:absolute;left:50%;transform:translateX(-50%);width:min(340px,38vw);top:72%;display:grid;gap:8px}
+.part:nth-child(even) .slot{top:61%}
+.part:nth-child(even) div{top:12.5%}
+
+#beat{width:112vw}
+#beat .copy{position:absolute;left:6vw;top:50%;transform:translateY(-50%);width:min(36vw,490px);display:grid;gap:22px}
+#beat .slot{left:44vw;width:53vw;top:20%;height:68%}
+fieldset{border:0;margin:0;padding:0;display:grid;gap:10px}
+legend{padding:0 0 8px;font-weight:500}
+
+#work{width:104vw}
+#work .copy{position:absolute;left:8vw;right:12vw;top:56%;transform:translateY(-50%)}
+#work ul{list-style:none;margin:28px 0 20px;padding:0}
+#work li{display:grid;grid-template-columns:minmax(0,1fr) 8em 8em;gap:16px;align-items:baseline;padding:13px 0;border-top:1px solid color-mix(in srgb,currentColor 45%,transparent)}
+#work li b{font:400 clamp(22px,2.1vw,32px)/1.15 Oranienbaum,serif}
+#work li span:last-child{text-align:right;font-weight:600;font-size:20px}
+
+#end .copy{position:absolute;left:8vw;top:50%;transform:translateY(-50%);width:min(37vw,500px);display:grid;gap:22px}
+#end .slot{left:46vw;width:38vw;top:22%;height:66%;pointer-events:auto;touch-action:none;cursor:grab}
+#end .slot:active{cursor:grabbing}
+#end small{font-size:14px;line-height:1.5;opacity:.9}
+
+@media(max-width:760px){
+ header{gap:16px}header a:not(.keep){display:none}
+ #top .lead{top:84px;width:calc(100vw - 32px);gap:14px}
+ #top .side{display:none}
+ #top .slot{top:62%;width:min(92vw,46vh);height:min(92vw,46vh)}
+ .word{font-size:30vw;bottom:10px}
+ #parts{padding-left:20vw}
+ .part{width:88vw}
+ .part .slot,.part:nth-child(even) .slot{top:39%;width:min(74vw,44vh);height:min(74vw,44vh)}
+ .part div,.part:nth-child(even) div{top:67%;width:76vw}
+ #beat .copy{left:7vw;width:86vw;top:auto;bottom:5vh;transform:none;gap:14px}
+ #beat .slot{left:2vw;width:96vw;top:15%;height:36%}
+ #work .copy{left:6vw;right:10vw}
+ #work li{grid-template-columns:minmax(0,1fr) auto;gap:2px 14px}#work li b{grid-column:1/-1}
+ #end .copy{left:7vw;width:86vw;top:auto;bottom:5vh;transform:none;gap:14px}
+ #end .slot{left:14vw;width:72vw;top:14%;height:40%}
+ p{font-size:16px}
+}
+@media(max-height:620px) and (min-width:761px){#work ul{margin:14px 0 12px}#work li{padding:7px 0}.copy{gap:12px!important}}
+</style>
+</head>
+<body>
+<div id="stage">
+ <div id="words"><div class="word" aria-hidden="true">АНКЕР</div></div>
+ <canvas id="gl" aria-hidden="true"></canvas>
+ <header><b>Анкер</b><nav class="row" style="gap:28px"><a href="#parts">Внутри</a><a href="#beat">Ход</a><a href="#work">Цены</a><a class="keep" href="#end">Принести часы</a></nav></header>
+ <main id="track">
+  <section id="top">
+   <div class="lead"><h1>Чиним механические часы и показываем каждую деталь</h1><button id="open">Разобрать часы</button></div>
+   <p class="side">Листайте вниз. Часы разберутся на ходу, а в конце соберутся и покажут ваше время.</p>
+   <i class="slot" data-o="watch"></i>
+  </section>
+  <section id="parts"></section>
+  <section id="beat">
+   <div class="copy">
+    <h2 id="rate">Пять ударов в секунду</h2>
+    <p>Баланс качнулся, вилка перекинулась, колесо шагнуло на ползуба. Один такой шаг и есть один «тик».</p>
+    <fieldset><legend>Полуколебаний в час</legend><div class="row" id="rates"></div></fieldset>
+    <div class="row"><button id="slow" aria-pressed="true">Замедлить в 10 раз</button><button id="snd" aria-pressed="false">Звук</button></div>
+   </div>
+   <i class="slot" data-o="beat"></i>
+  </section>
+  <section id="work"><div class="copy"><h2>Работы и цены</h2><ul id="list"></ul><p>Мастерская и цены вымышлены: это демонстрационный сайт.</p></div></section>
+  <section id="end">
+   <div class="copy"><h2>Остановились? Приносите</h2><p>А эти идут, и время на них ваше. Потяните их в сторону и отпустите.</p>
+   <div class="row"><button id="swing">Раскачать</button><button class="line" id="back">Собрать заново</button></div>
+   <small>Демонстрационный сайт. Вся графика построена кодом, без готовых моделей и фотографий.</small></div>
+   <i class="slot" data-o="end"></i>
+  </section>
+ </main>
+ <div id="bar"></div>
+</div>
+
+<script>
+{
+const P=[['Корпус','Держит механизм и не пускает внутрь пыль. С него начинается любая разборка.'],
+['Заводная пружина','Стальная лента, свёрнутая в барабане. Завели до упора, и её хватает примерно на полтора суток.'],
+['Колёса','Передают силу пружины дальше. Центральное делает оборот за час, секундное за минуту.'],
+['Анкер','Вилка с двумя рубинами. Пропускает колесо по одному зубу и издаёт то самое тиканье.'],
+['Баланс','Качается туда и обратно с постоянным шагом. От него зависит, спешат часы или отстают.'],
+['Камни','Синтетические рубины вместо подшипников. Они почти не стираются, поэтому часы служат десятилетиями.']];
+document.getElementById('parts').innerHTML=P.map(([h,t],i)=>`<article class="part"><i class="slot" data-o="p${i}"></i><div><h3>${h}</h3><p>${t}</p></div></article>`).join('');
+document.getElementById('list').innerHTML=[['Чистка, смазка и регулировка','5 дней','6 500 ₽'],['Замена заводной пружины','3 дня','3 200 ₽'],['Замена оси баланса','7 дней','5 800 ₽'],['Полировка корпуса','2 дня','2 900 ₽'],['Проверка точности хода','20 минут','Бесплатно']].map(r=>`<li><b>${r[0]}</b><span>${r[1]}</span><span>${r[2]}</span></li>`).join('');
+document.getElementById('rates').innerHTML=[18000,21600,28800].map((v,i)=>`<button data-v="${v}" aria-pressed="${!i}">${v.toLocaleString('ru')}</button>`).join('');
+}
+</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js"}}</script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
